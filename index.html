@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OPPOSHITS — The TOFOP Word Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #D42B2B;
+    --navy: #1A2744;
+    --light-navy: #243260;
+    --white: #FFFFFF;
+    --off-white: #F5F5F0;
+    --gold: #F5C518;
+    --green: #2ECC71;
+    --card-front: #1A2744;
+    --card-back: #1A2744;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--navy);
+    background-image:
+      radial-gradient(ellipse at 20% 20%, rgba(212,43,43,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(212,43,43,0.1) 0%, transparent 50%);
+    min-height: 100vh;
+    color: var(--white);
+    overflow-x: hidden;
+  }
+
+  /* ═══════════════════════════════════════════
+     SCREENS
+  ═══════════════════════════════════════════ */
+
+  .screen { display: none; min-height: 100vh; flex-direction: column; align-items: center; }
+  .screen.active { display: flex; }
+
+  /* ═══════════════════════════════════════════
+     HOME SCREEN
+  ═══════════════════════════════════════════ */
+
+  #home-screen {
+    padding: 30px 20px 40px;
+    justify-content: flex-start;
+  }
+
+  .logo-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .tofop-logo {
+    width: 130px;
+    height: auto;
+    filter: drop-shadow(0 4px 20px rgba(212,43,43,0.5));
+    animation: floatLogo 3s ease-in-out infinite;
+  }
+
+  @keyframes floatLogo {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  .game-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 14vw, 90px);
+    letter-spacing: 4px;
+    color: var(--white);
+    text-shadow: 4px 4px 0 var(--red), 8px 8px 0 rgba(212,43,43,0.3);
+    line-height: 0.9;
+    text-align: center;
+  }
+
+  .game-subtitle {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-top: 6px;
+    text-align: center;
+  }
+
+  .jingle {
+    font-size: 14px;
+    line-height: 1.7;
+    color: rgba(255,255,255,0.65);
+    text-align: center;
+    font-style: italic;
+    margin: 18px 20px 4px;
+    padding: 14px 18px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .jingle em {
+    font-style: normal;
+    color: rgba(255,255,255,0.45);
+  }
+  .jingle strong {
+    font-style: normal;
+    color: #fff;
+    font-weight: 800;
+  }
+
+  .pick-label {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 14px;
+    margin-top: 24px;
+    text-align: center;
+  }
+
+  .category-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .cat-btn {
+    background: var(--light-navy);
+    border: 2px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 14px 10px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-align: center;
+    color: var(--white);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cat-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--red), transparent);
+    opacity: 0;
+    transition: opacity 0.18s;
+  }
+
+  .cat-btn:hover::before, .cat-btn:active::before { opacity: 0.15; }
+
+  .cat-btn:hover {
+    border-color: var(--red);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(212,43,43,0.25);
+  }
+
+  .cat-btn.random-btn {
+    border-color: rgba(255, 200, 40, 0.4);
+    background: linear-gradient(135deg, rgba(255,160,0,0.15), rgba(26,39,68,1));
+  }
+  .cat-btn.random-btn:hover {
+    border-color: #FFC828;
+    box-shadow: 0 6px 20px rgba(255,200,40,0.3);
+  }
+  .cat-btn.random-btn::before {
+    background: linear-gradient(135deg, #FFC828, transparent);
+  }
+
+  .cat-emoji { font-size: 26px; display: block; margin-bottom: 4px; }
+  .cat-name { font-size: 12px; font-weight: 800; line-height: 1.2; }
+  .cat-count { font-size: 10px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+
+  /* ═══════════════════════════════════════════
+     GAME SCREEN
+  ═══════════════════════════════════════════ */
+
+  #game-screen {
+    padding: 0;
+    justify-content: flex-start;
+  }
+
+  .game-header {
+    width: 100%;
+    background: var(--light-navy);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid rgba(255,255,255,0.06);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .header-left { display: flex; flex-direction: column; gap: 2px; }
+  .header-cat { font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--red); }
+  .header-progress { font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.7); }
+
+  .score-display {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.06);
+    padding: 8px 14px;
+    border-radius: 50px;
+  }
+
+  .score-label { font-size: 10px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.5); }
+  .score-value { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--gold); letter-spacing: 1px; }
+
+  .progress-bar-wrap {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--red), #FF6B6B);
+    transition: width 0.4s ease;
+  }
+
+  .game-body {
+    width: 100%;
+    max-width: 480px;
+    padding: 24px 20px 100px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    flex: 1;
+  }
+
+  /* ═══════════════════════════════════════════
+     CARD
+  ═══════════════════════════════════════════ */
+
+  .card-scene {
+    width: 100%;
+    max-width: 360px;
+    aspect-ratio: 3/2;
+    perspective: 1000px;
+    cursor: default;
+  }
+
+  .card-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .card-inner.flipped { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  /* CARD BACK — TOFOP logo */
+  .card-back {
+    background: var(--light-navy);
+    border: 2px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card-back-logo {
+    width: 60%;
+    height: auto;
+    opacity: 0.9;
+  }
+
+  /* CARD FRONT */
+  .card-front {
+    background: var(--navy);
+    border: 2px solid rgba(212,43,43,0.4);
+    transform: rotateY(180deg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .card-category-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--red);
+    background: rgba(212,43,43,0.12);
+    padding: 3px 8px;
+    border-radius: 20px;
+    border: 1px solid rgba(212,43,43,0.3);
+  }
+
+  .card-number {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.3);
+  }
+
+  .clue-label {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 10px;
+  }
+
+  .clue-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(28px, 7vw, 44px);
+    letter-spacing: 2px;
+    color: var(--white);
+    line-height: 1.1;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  }
+
+  /* ═══════════════════════════════════════════
+     INPUT AREA
+  ═══════════════════════════════════════════ */
+
+  .input-area {
+    width: 100%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .answer-input {
+    width: 100%;
+    background: var(--light-navy);
+    border: 2px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--white);
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+
+  .answer-input:focus { border-color: var(--red); }
+  .answer-input::placeholder { color: rgba(255,255,255,0.3); font-weight: 600; }
+
+  .answer-input.correct { border-color: var(--green); background: rgba(46,204,113,0.1); }
+  .answer-input.wrong { border-color: var(--red); animation: shake 0.3s ease; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .btn {
+    padding: 13px 10px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    letter-spacing: 0.5px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn:active { transform: scale(0.96); }
+
+  .btn-submit {
+    background: var(--red);
+    color: var(--white);
+    grid-column: 1 / -1;
+    font-size: 15px;
+    padding: 15px;
+  }
+
+  .btn-submit:hover { background: #C02020; }
+
+  .btn-hint {
+    background: rgba(245,197,24,0.15);
+    color: var(--gold);
+    border: 1px solid rgba(245,197,24,0.3);
+  }
+
+  .btn-hint:hover { background: rgba(245,197,24,0.25); }
+  .btn-hint:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .btn-pass {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  .btn-pass:hover { background: rgba(255,255,255,0.12); }
+
+  .btn-mulligan {
+    background: rgba(100,149,237,0.15);
+    color: #6495ED;
+    border: 1px solid rgba(100,149,237,0.3);
+    grid-column: 1 / -1;
+    font-size: 12px;
+  }
+
+  .btn-mulligan:hover { background: rgba(100,149,237,0.25); }
+  .btn-mulligan:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* ═══════════════════════════════════════════
+     HINT BOX
+  ═══════════════════════════════════════════ */
+
+  .hint-box {
+    width: 100%;
+    max-width: 360px;
+    background: rgba(245,197,24,0.08);
+    border: 1px solid rgba(245,197,24,0.25);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--gold);
+    font-weight: 600;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .hint-box.visible { display: block; }
+  .hint-label { font-size: 9px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; opacity: 0.6; margin-bottom: 4px; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ═══════════════════════════════════════════
+     RESULT BOX
+  ═══════════════════════════════════════════ */
+
+  .result-box {
+    width: 100%;
+    max-width: 360px;
+    border-radius: 12px;
+    padding: 16px 20px;
+    text-align: center;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .result-box.correct-box {
+    background: rgba(46,204,113,0.1);
+    border: 2px solid rgba(46,204,113,0.4);
+    display: block;
+  }
+
+  .result-box.wrong-box {
+    background: rgba(212,43,43,0.1);
+    border: 2px solid rgba(212,43,43,0.4);
+    display: block;
+  }
+
+  .result-emoji { font-size: 32px; margin-bottom: 6px; }
+  .result-title { font-family: 'Bebas Neue', sans-serif; font-size: 24px; letter-spacing: 2px; }
+  .result-answer { font-size: 13px; color: rgba(255,255,255,0.65); margin-top: 4px; }
+  .result-answer strong { color: var(--white); }
+  .result-points { font-size: 13px; font-weight: 800; margin-top: 8px; }
+  .result-points.positive { color: var(--green); }
+  .result-points.negative { color: var(--red); }
+
+  .btn-next {
+    width: 100%;
+    max-width: 360px;
+    background: var(--red);
+    color: var(--white);
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    display: none;
+    margin-top: 4px;
+    transition: all 0.15s ease;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-next:active { transform: scale(0.97); }
+  .btn-next.visible { display: block; animation: fadeIn 0.3s 0.2s both; }
+
+  /* ═══════════════════════════════════════════
+     JIMMY PANCAKES MODAL
+  ═══════════════════════════════════════════ */
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .modal-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--light-navy);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 32px 28px;
+    text-align: center;
+    max-width: 340px;
+    width: 100%;
+    transform: translateY(20px);
+    transition: transform 0.25s;
+  }
+
+  .modal-overlay.active .modal { transform: translateY(0); }
+
+  .modal-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: var(--navy);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    margin: 0 auto 16px;
+    border: 3px solid rgba(255,255,255,0.1);
+  }
+
+  .modal-title { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 2px; margin-bottom: 8px; }
+  .modal-text { font-size: 14px; color: rgba(255,255,255,0.7); line-height: 1.5; margin-bottom: 20px; }
+  .modal-text strong { color: var(--white); }
+
+  .modal-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'Nunito', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: all 0.15s ease;
+  }
+
+  .modal-btn-primary { background: var(--red); color: var(--white); }
+  .modal-btn-primary:hover { background: #C02020; }
+  .modal-btn-secondary { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7); }
+
+  .jimmy-result {
+    font-size: 36px;
+    margin: 10px 0;
+    display: block;
+    animation: bounceIn 0.4s ease;
+  }
+
+  @keyframes bounceIn {
+    0% { transform: scale(0.5); opacity: 0; }
+    60% { transform: scale(1.2); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ═══════════════════════════════════════════
+     END SCREEN
+  ═══════════════════════════════════════════ */
+
+  #end-screen {
+    padding: 40px 20px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .end-logo {
+    width: 90px;
+    height: auto;
+    margin-bottom: 16px;
+    filter: drop-shadow(0 4px 16px rgba(212,43,43,0.4));
+  }
+
+  .end-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 3px;
+    text-shadow: 3px 3px 0 var(--red);
+    margin-bottom: 6px;
+  }
+
+  .end-category {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 28px;
+  }
+
+  .score-card {
+    background: var(--light-navy);
+    border-radius: 16px;
+    padding: 24px;
+    max-width: 340px;
+    width: 100%;
+    margin-bottom: 24px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .final-score-label { font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.4); }
+  .final-score-value { font-family: 'Bebas Neue', sans-serif; font-size: 72px; color: var(--gold); letter-spacing: 2px; line-height: 1; }
+  .final-score-max { font-size: 14px; color: rgba(255,255,255,0.4); margin-top: -4px; margin-bottom: 20px; }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .stat-label { font-size: 13px; color: rgba(255,255,255,0.6); font-weight: 600; }
+  .stat-value { font-size: 15px; font-weight: 800; }
+  .stat-value.green { color: var(--green); }
+  .stat-value.red { color: var(--red); }
+  .stat-value.blue { color: #6495ED; }
+  .stat-value.gold { color: var(--gold); }
+
+  .verdict {
+    font-size: 22px;
+    font-weight: 900;
+    margin-bottom: 6px;
+  }
+
+  .verdict-sub {
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    margin-bottom: 28px;
+    max-width: 280px;
+    line-height: 1.5;
+  }
+
+  .end-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .btn-play-again {
+    background: var(--red);
+    color: var(--white);
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-play-again:hover { background: #C02020; }
+
+  .btn-home {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.7);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 14px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  /* ═══════════════════════════════════════════
+     CONFETTI
+  ═══════════════════════════════════════════ */
+
+  .confetti-piece {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    top: -20px;
+    border-radius: 2px;
+    animation: confettiFall linear forwards;
+    pointer-events: none;
+    z-index: 200;
+  }
+
+  @keyframes confettiFall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ═══════════════════════════════════════════
+     MISC UTILS
+  ═══════════════════════════════════════════ */
+
+  .hint-cost { font-size: 10px; opacity: 0.6; display: block; margin-top: 2px; }
+  .mulligan-count { font-size: 10px; opacity: 0.6; display: block; margin-top: 1px; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 8px; }
+  .pill {
+    font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 20px;
+    background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.5);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .pill.active { background: rgba(212,43,43,0.15); color: var(--red); border-color: rgba(212,43,43,0.3); }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ HOME ══════════════ -->
+<div id="home-screen" class="screen active">
+  <div class="logo-wrap">
+    <img class="tofop-logo" src="data:image/png;base64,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" alt="TOFOP">
+    <div class="game-title">OPPO<br>SHITS</div>
+    <div class="game-subtitle">The TOFOP Word Game</div>
+  </div>
+
+  <div class="jingle">
+    Is mother the opposite of daughter? <em>Sure.</em><br>
+    And is sand the opposite of water? <em>I guess.</em><br>
+    And are pizzas the opposite of bits?<br>
+    <strong>It's time to play Opposhits.</strong>
+  </div>
+
+  <div class="pick-label">Pick a Category</div>
+  <div class="category-grid" id="category-grid"></div>
+</div>
+
+<!-- ══════════════ GAME ══════════════ -->
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <div class="header-left">
+      <span class="header-cat" id="header-cat">Movies</span>
+      <span class="header-progress" id="header-progress">Card 1 of 10</span>
+    </div>
+    <div class="score-display">
+      <span class="score-label">Score</span>
+      <span class="score-value" id="score-value">0</span>
+    </div>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill" style="width:10%"></div></div>
+
+  <div class="game-body">
+    <!-- Card -->
+    <div class="card-scene">
+      <div class="card-inner" id="card-inner">
+        <div class="card-face card-back">
+          <img class="card-back-logo" src="data:image/png;base64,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" alt="TOFOP">
+        </div>
+        <div class="card-face card-front">
+          <span class="card-category-badge" id="card-cat-badge">Movies</span>
+          <span class="card-number" id="card-number">1/10</span>
+          <div class="clue-label">The Opposhit</div>
+          <div class="clue-text" id="clue-text">Sane Min</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hint box -->
+    <div class="hint-box" id="hint-box">
+      <div class="hint-label">💡 Hint <span id="hint-number">1</span></div>
+      <div id="hint-text">Think about it...</div>
+    </div>
+
+    <!-- Input area (hidden when result showing) -->
+    <div class="input-area" id="input-area">
+      <input
+        type="text"
+        class="answer-input"
+        id="answer-input"
+        placeholder="Type your answer..."
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+      >
+      <div class="btn-row">
+        <button class="btn btn-submit" id="btn-submit" onclick="submitAnswer()">Submit</button>
+        <button class="btn btn-hint" id="btn-hint" onclick="useHint()">
+          💡 Hint
+          <span class="hint-cost" id="hint-cost-label">-0.5 pts</span>
+        </button>
+        <button class="btn btn-pass" id="btn-pass" onclick="passToJimmy()">
+          🥞 Pass to Jimmy
+        </button>
+      </div>
+      <button class="btn btn-mulligan" id="btn-mulligan" onclick="useMulligan()">
+        🃏 Use Mulligan (Skip — no penalty)
+        <span class="mulligan-count" id="mulligan-count">1 remaining</span>
+      </button>
+    </div>
+
+    <!-- Result box -->
+    <div class="result-box" id="result-box">
+      <div class="result-emoji" id="result-emoji">🎉</div>
+      <div class="result-title" id="result-title">CORRECT!</div>
+      <div class="result-answer" id="result-answer">The answer was <strong>Mad Max</strong></div>
+      <div class="result-points" id="result-points">+1 point</div>
+    </div>
+
+    <button class="btn-next" id="btn-next" onclick="nextCard()">Next Card →</button>
+  </div>
+</div>
+
+<!-- ══════════════ END ══════════════ -->
+<div id="end-screen" class="screen">
+  <img class="end-logo" src="data:image/png;base64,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" alt="TOFOP" id="end-logo">
+  <div class="end-title">GAME OVER</div>
+  <div class="end-category" id="end-category">Movies</div>
+
+  <div class="score-card">
+    <div class="final-score-label">Final Score</div>
+    <div class="final-score-value" id="final-score">0</div>
+    <div class="final-score-max" id="final-score-max">out of 10</div>
+    <div class="stat-row">
+      <span class="stat-label">✅ Correct</span>
+      <span class="stat-value green" id="stat-correct">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">💡 Hints used</span>
+      <span class="stat-value gold" id="stat-hints">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">🥞 Jimmy stole</span>
+      <span class="stat-value red" id="stat-jimmy-stole">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">🃏 Mulligans used</span>
+      <span class="stat-value blue" id="stat-mulligans">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">❌ Revealed</span>
+      <span class="stat-value red" id="stat-revealed">0</span>
+    </div>
+  </div>
+
+  <div class="verdict" id="verdict">🎉 Ripper!</div>
+  <div class="verdict-sub" id="verdict-sub">Not bad at all!</div>
+
+  <div class="end-buttons">
+    <button class="btn-play-again" onclick="playAgain()">🔄 Play Same Category Again</button>
+    <button class="btn-home" onclick="goHome()">🏠 Pick New Category</button>
+  </div>
+</div>
+
+<!-- ══════════════ JIMMY MODAL ══════════════ -->
+<div class="modal-overlay" id="jimmy-modal">
+  <div class="modal">
+    <div class="modal-avatar">🥞</div>
+    <div class="modal-title">JIMMY PANCAKES</div>
+    <div class="modal-text" id="jimmy-modal-text">Thinking...</div>
+    <button class="modal-btn modal-btn-primary" id="jimmy-btn" onclick="closeJimmyModal()">Got it</button>
+  </div>
+</div>
+
+<script>
+// OPPOSHITS - Card Data
+// 1000 cards across 20 categories
+
+const CATEGORIES = [
+  { id: "movies",      name: "Movies",         emoji: "🎬" },
+  { id: "bands",       name: "Bands & Artists",emoji: "🎸" },
+  { id: "tvshows",     name: "TV Shows",       emoji: "📺" },
+  { id: "expressions", name: "Expressions",    emoji: "💬" },
+  { id: "food",        name: "Food & Drink",   emoji: "🍔" },
+  { id: "videogames",  name: "Video Games",    emoji: "🎮" },
+  { id: "places",      name: "Places",         emoji: "🗺️" },
+  { id: "songs",       name: "Songs",          emoji: "🎵" },
+  { id: "sports",      name: "Sports",         emoji: "🏅" },
+  { id: "superheroes", name: "Superheroes",    emoji: "🦸" },
+  { id: "sciencetech", name: "Science & Tech", emoji: "🔬" },
+  { id: "history",     name: "History",        emoji: "📜" },
+  { id: "mythology",   name: "Mythology",      emoji: "⚡" },
+  { id: "occupation",  name: "Occupations",    emoji: "👷" },
+  { id: "random",      name: "Random",         emoji: "🎲" },
+];
+
+// Format: { clue, answer, hints: [hint1, hint2], category }
+const CARDS = [
+  { clue: "Sane Min", answer: "Mad Max", hints: ["Post-apocalyptic Australian action hero", "Mel Gibson in 1979 George Miller film"], category: "movies" },
+  { clue: "Hate Plausibly", answer: "Love Actually", hints: ["2003 Richard Curtis romantic comedy", "Hugh Grant stars alongside Emma Thompson"], category: "movies" },
+  { clue: "Fixing Nicely", answer: "Making Good", hints: ["Think moral improvement", "Opposite of breaking bad"], category: "movies" },
+  { clue: "Timid Gut", answer: "Brave Soul", hints: ["Think brave spirit", "Courageous character"], category: "movies" },
+  { clue: "Serene Membership", answer: "Fight Club", hints: ["1999 David Fincher psychological thriller", "Brad Pitt and Edward Norton star"], category: "movies" },
+  { clue: "Colossal Plastic", answer: "Tin Man", hints: ["Think Wizard of Oz", "No heart robot"], category: "movies" },
+  { clue: "Satisfied Spectator", answer: "Hunger Games", hints: ["Think Jennifer Lawrence", "Think being full vs starving"], category: "movies" },
+  { clue: "Dull Boy", answer: "Bright Girl", hints: ["Reese Witherspoon gets into Harvard Law", "2001 comedy Legally Blonde"], category: "movies" },
+  { clue: "Slow Motion", answer: "Fast Times", hints: ["1982 coming-of-age comedy at Ridgemont High", "Sean Penn plays surfer Jeff Spicoli"], category: "movies" },
+  { clue: "Lose Badly", answer: "Win Win", hints: ["2011 Tom McCarthy dramedy film", "Paul Giamatti coaches a wrestling team"], category: "movies" },
+  { clue: "Forgettable Past", answer: "Eternal Sunshine", hints: ["Jim Carrey erases memories of an ex-lover", "2004 Michel Gondry surrealist romance"], category: "movies" },
+  { clue: "Big Mister Darkness", answer: "Little Miss Sunshine", hints: ["Think family road trip", "Small and sunny title"], category: "movies" },
+  { clue: "Bad Indecision Hiding", answer: "Good Will Hunting", hints: ["Think Matt Damon", "Boston genius film"], category: "movies" },
+  { clue: "Quiet of Silence", answer: "Sound Of Music", hints: ["Think Julie Andrews", "The hills are alive"], category: "movies" },
+  { clue: "Ugly Quiet", answer: "Pretty Loud", hints: ["Rob Reiner mockumentary about a rock band", "Spinal Tap turn their amps up to eleven"], category: "movies" },
+  { clue: "Empty Plastic Shirt", answer: "Full Metal Jacket", hints: ["Think Kubrick war film", "Marines and Vietnam"], category: "movies" },
+  { clue: "Forward to the Past", answer: "Back to the Future", hints: ["Think DeLorean", "Michael J Fox film"], category: "movies" },
+  { clue: "Hate Fiction", answer: "Love Story", hints: ["1970 Ali MacGraw and Ryan O\'Neal romance", "Love means never having to say you are sorry"], category: "movies" },
+  { clue: "Dark Quiet", answer: "White Noise", hints: ["Don DeLillo novel adapted by Noah Baumbach", "Adam Driver stars as Jack Gladney"], category: "movies" },
+  { clue: "Freezing Cool", answer: "Warm Bodies", hints: ["2013 zombie romance film", "Nicholas Hoult plays zombie R"], category: "movies" },
+  { clue: "Noisy Departure", answer: "Quiet Place", hints: ["Think monsters and silence", "Horror film 2018"], category: "movies" },
+  { clue: "Closing Day", answer: "Opening Night", hints: ["Think theatre premiere", "Cassavetes 1977"], category: "movies" },
+  { clue: "Tiny Country", answer: "Big Lebowski", hints: ["Coen Brothers 1998 cult comedy", "Jeff Bridges plays The Dude"], category: "movies" },
+  { clue: "Narrow Darkness", answer: "Broad Daylight", hints: ["Think clear visibility", "Crime phrase"], category: "movies" },
+  { clue: "Dry Land", answer: "Water World", hints: ["Think Kevin Costner", "Post-apocalyptic ocean film"], category: "movies" },
+  { clue: "Stationary Pebbles", answer: "Rolling Stones", hints: ["Mick Jagger and Keith Richards lead this band", "Formed in London in 1962"], category: "bands" },
+  { clue: "Indoor Flood", answer: "Arcade Fire", hints: ["Canadian indie rock band from Montreal", "Won Grammy Album of the Year 2011"], category: "bands" },
+  { clue: "Beauty Girls", answer: "Beastie Boys", hints: ["New York hip hop trio", "Licensed to Ill was their debut album"], category: "bands" },
+  { clue: "Conceivable Peasants", answer: "Imagine Dragons", hints: ["Las Vegas rock band formed in 2008", "Thunder and Believer are their biggest hits"], category: "bands" },
+  { clue: "Garfield Cat", answer: "Snoop Dogg", hints: ["Calvin Broadus Jr rap legend", "Long Beach California hip hop icon"], category: "bands" },
+  { clue: "Sad Monday", answer: "Happy Mondays", hints: ["Manchester Madchester band", "Shaun Ryder fronts this baggy movement pioneers"], category: "bands" },
+  { clue: "Lifeless Monochrome", answer: "Living Colour", hints: ["New York heavy metal funk band", "Cult of Personality is their signature song"], category: "bands" },
+  { clue: "Private Ocean", answer: "Public Enemy", hints: ["Chuck D and Flavor Flav hip hop group", "Fight the Power was their defining anthem"], category: "bands" },
+  { clue: "Soft Loud", answer: "Hard Rock", hints: ["Genre of amplified blues-based rock music", "Led Zeppelin and Deep Purple pioneered it"], category: "bands" },
+  { clue: "Peasant Republic", answer: "Royal Blood", hints: ["Brighton English rock duo", "Mike Kerr and Ben Thatcher form this band"], category: "bands" },
+  { clue: "Frozen Sea", answer: "Burning Spear", hints: ["Jamaican reggae legend Winston Rodney", "Marcus Garvey album is a reggae classic"], category: "bands" },
+  { clue: "Old Kitten", answer: "Young Lion", hints: ["Bob Marley and the Wailers 1973 classic", "Released on Island Records"], category: "bands" },
+  { clue: "Hideous Truth", answer: "Pretty Lies", hints: ["Think deception", "Opposite of beautiful truth"], category: "bands" },
+  { clue: "Dry Ice", answer: "Wet Sand", hints: ["Think RHCP song", "Opposite of dry"], category: "bands" },
+  { clue: "Loud Peace", answer: "Quiet Riot", hints: ["Think 80s heavy metal", "Metal Mayhem band"], category: "bands" },
+  { clue: "Loud Chaos", answer: "Silent Order", hints: ["Think heavy metal", "Opposite of chaotic noise"], category: "bands" },
+  { clue: "Seated Drummer", answer: "Standing Ovation", hints: ["Think applause", "Concert ending"], category: "bands" },
+  { clue: "Tame Wolf", answer: "Wild Cat", hints: ["American punk band from Phoenix Arizona", "Say It Ain\'t So is their most famous song"], category: "bands" },
+  { clue: "Broken Guitar", answer: "Slash Gibson", hints: ["Guns N Roses lead guitarist born Saul Hudson", "Famous for his top hat and Les Paul"], category: "bands" },
+  { clue: "Cold Embers", answer: "Hot Ashes", hints: ["David Bowie 1980 Major Tom sequel track", "Ashes to Ashes is the famous single"], category: "bands" },
+  { clue: "Forget Yesterday", answer: "Remember Tomorrow", hints: ["Iron Maiden song from their debut album", "Steve Harris wrote this 1980 track"], category: "bands" },
+  { clue: "Covered Flood", answer: "Open Fire", hints: ["AC DC classic 1981 hard rock anthem", "For Those About to Rock we salute you"], category: "bands" },
+  { clue: "Timid Kitten", answer: "Fierce Pussycat", hints: ["Think girl group", "Spice Girls rival"], category: "bands" },
+  { clue: "Weak End", answer: "Strong Bow", hints: ["Popular English cider brand", "Also a medieval weapon used at Agincourt"], category: "bands" },
+  { clue: "Old Jazz", answer: "Modern Rock", hints: ["Think radio genre", "Contemporary rock format"], category: "bands" },
+  { clue: "Fixing Good", answer: "Breaking Bad", hints: ["Walter White becomes a drug kingpin", "Ran from 2008 to 2013 on AMC"], category: "tvshows" },
+  { clue: "Amateur Hovels", answer: "Game Thrones", hints: ["HBO epic fantasy series", "Based on George R R Martin novels"], category: "tvshows" },
+  { clue: "The Telegraph", answer: "The Wire", hints: ["Think Baltimore crime", "HBO drama"], category: "tvshows" },
+  { clue: "Happy Families", answer: "Arrested Development", hints: ["Dysfunctional Bluth family comedy", "Netflix revived it after Fox cancellation"], category: "tvshows" },
+  { clue: "Ugly Betty", answer: "Pretty Little", hints: ["ABC Freeform mystery thriller series", "Four friends are stalked by mysterious A"], category: "tvshows" },
+  { clue: "Icy Goodbye", answer: "Warm Greeting", hints: ["Think friendly hello", "Opposite of cold shoulder"], category: "tvshows" },
+  { clue: "Safe House", answer: "Danger Mouse", hints: ["British cartoon secret agent mouse", "Ran on BBC from 1981 to 1992"], category: "tvshows" },
+  { clue: "Tight Escape", answer: "Broad City", hints: ["Think comedy duo", "Abbi and Ilana show"], category: "tvshows" },
+  { clue: "Shallow Grave", answer: "Deep Water", hints: ["Patricia Highsmith Tom Ripley adaptation", "Ben Mendelsohn stars in BBC version"], category: "tvshows" },
+  { clue: "Dull Plains", answer: "Sharp Objects", hints: ["HBO limited series starring Amy Adams", "Based on Gillian Flynn debut novel"], category: "tvshows" },
+  { clue: "Enemy Files", answer: "Ally McBeal", hints: ["David E Kelley Boston law firm comedy", "Calista Flockhart stars as the title character"], category: "tvshows" },
+  { clue: "Wrong Answer", answer: "Right Question", hints: ["Jeopardy game show format", "Contestants must phrase responses as questions"], category: "tvshows" },
+  { clue: "Deceased Jungle", answer: "Living Dead", hints: ["Think zombies", "Walking Dead"], category: "tvshows" },
+  { clue: "Day Hours", answer: "Night Court", hints: ["NBC legal comedy set in Manhattan", "Dan Fielding is the memorable prosecutor"], category: "tvshows" },
+  { clue: "Closed Door", answer: "Open House", hints: ["Real estate inspection term", "Also an Australian Foxtel drama series"], category: "tvshows" },
+  { clue: "Forget Them", answer: "Remember Me", hints: ["BBC psychological thriller drama series", "Michael Palin stars in 2014 version"], category: "tvshows" },
+  { clue: "Ancient Future", answer: "Modern Family", hints: ["ABC mockumentary sitcom", "Ran for eleven seasons from 2009 to 2020"], category: "tvshows" },
+  { clue: "Nervous Kitten", answer: "Brave Cat", hints: ["Think animated show", "Courage the cat"], category: "tvshows" },
+  { clue: "Day Walker", answer: "Night Stalker", hints: ["Marvel vampire hunter Blade character", "Wesley Snipes plays Blade in the films"], category: "tvshows" },
+  { clue: "Boring Drama", answer: "Exciting Reality", hints: ["Think reality TV", "Opposite of scripted drama"], category: "tvshows" },
+  { clue: "Enemy Finale", answer: "Friends Pilot", hints: ["Think first episode", "Central Perk coffee shop"], category: "tvshows" },
+  { clue: "Wet Country", answer: "Dry Land", hints: ["2022 ABC Australian crime drama series", "Set in the Northern Territory wetlands"], category: "tvshows" },
+  { clue: "Dull Knife", answer: "Sharp Shooter", hints: ["Someone who shoots with great accuracy", "Also a 2007 Channel 4 documentary series"], category: "tvshows" },
+  { clue: "Fearless Belly", answer: "Broken Heart", hints: ["Think sad emotion", "Relationship ending"], category: "tvshows" },
+  { clue: "Boring Drag", answer: "Exciting Race", hints: ["CBS reality competition around the world", "Teams of two race to a finish line worldwide"], category: "tvshows" },
+  { clue: "Warm Hands", answer: "Cold Feet", hints: ["Pre-wedding nerves or last minute hesitation", "Wiktionary entry for this common idiom"], category: "expressions" },
+  { clue: "Cowardly Stomach", answer: "Brave Heart", hints: ["To show great courage in adversity", "Also the 1995 Mel Gibson film"], category: "expressions" },
+  { clue: "Empty Brake", answer: "Full Throttle", hints: ["Think accelerating fast", "Driving term"], category: "expressions" },
+  { clue: "Permitted Vegetable", answer: "Forbidden Fruit", hints: ["Something desirable because it is banned", "Biblical reference to the Garden of Eden"], category: "expressions" },
+  { clue: "Heal An Arm", answer: "Break A Leg", hints: ["Think theatre good luck", "Said before a performance"], category: "expressions" },
+  { clue: "Loud Silence", answer: "Quiet Storm", hints: ["Period of hidden tension or suppressed anger", "Also a jazz and R&B music subgenre"], category: "expressions" },
+  { clue: "Narrow Escape", answer: "Wide Berth", hints: ["To deliberately avoid someone or something", "Wiktionary entry for give a wide berth"], category: "expressions" },
+  { clue: "Slow Down", answer: "Speed Up", hints: ["To accelerate or increase in pace", "Wiktionary entry for this common phrasal verb"], category: "expressions" },
+  { clue: "Soft Mattress", answer: "Hard Floor", hints: ["Think sleeping surface", "Opposite of comfortable"], category: "expressions" },
+  { clue: "Wet Blanket", answer: "Dry Sheet", hints: ["Someone who dampens enthusiasm of others", "Wiktionary entry for wet blanket idiom"], category: "expressions" },
+  { clue: "Hard Place", answer: "Soft Spot", hints: ["A particular fondness or weakness for something", "Wiktionary entry for soft spot idiom"], category: "expressions" },
+  { clue: "Curved Ball", answer: "Straight Arrow", hints: ["An honest and morally upright person", "Wiktionary entry for straight arrow idiom"], category: "expressions" },
+  { clue: "Paid Rise", answer: "Free Fall", hints: ["A rapid uncontrolled descent or decline", "Wiktionary entry for free fall idiom"], category: "expressions" },
+  { clue: "Hot Spell", answer: "Cold Snap", hints: ["A sudden brief period of cold weather", "Wiktionary entry for cold snap weather term"], category: "expressions" },
+  { clue: "Lose Face", answer: "Save Grace", hints: ["To maintain dignity in a difficult situation", "Wiktionary entry for saving grace idiom"], category: "expressions" },
+  { clue: "Closed Mind", answer: "Open Season", hints: ["A period when restrictions are lifted", "Wiktionary entry for open season idiom"], category: "expressions" },
+  { clue: "Heavy Handed", answer: "Light Touch", hints: ["A delicate and subtle approach to something", "Wiktionary entry for light touch idiom"], category: "expressions" },
+  { clue: "Cloudy Day", answer: "Bright Spark", hints: ["An intelligent and enthusiastic person", "Wiktionary entry for bright spark idiom"], category: "expressions" },
+  { clue: "Dull Tack", answer: "Sharp Cookie", hints: ["A clever and shrewd person", "Wiktionary entry for sharp cookie idiom"], category: "expressions" },
+  { clue: "Last Laugh", answer: "First Cry", hints: ["The very beginning of life or a situation", "Opposite of having the last laugh idiom"], category: "expressions" },
+  { clue: "Short Shrift", answer: "Long Story", hints: ["A lengthy and detailed explanation", "Wiktionary entry for long story idiom"], category: "expressions" },
+  { clue: "Cold Farewell", answer: "Warm Welcome", hints: ["Think warm greeting", "Friendly reception"], category: "expressions" },
+  { clue: "Find Wool", answer: "Lose Thread", hints: ["Think losing track", "Idiom for losing your train of thought"], category: "expressions" },
+  { clue: "Loud Signal", answer: "Silent Noise", hints: ["Think background static", "Opposite of loud signal"], category: "expressions" }, { clue: "Dry Brush", answer: "Wet Paint", hints: ["Think fresh paint sign", "Opposite of dry"], category: "expressions" },
+  ,
+  { clue: "Cold Vanilla", answer: "Hot Chocolate", hints: ["Classic warm sweet cocoa drink", "Popular in Europe and the Americas"], category: "food" },
+  { clue: "Soggy Chips", answer: "Crispy Bacon", hints: ["Fried pork rashers cooked until crunchy", "Breakfast staple in Australia and UK"], category: "food" },
+  { clue: "Stale Bread", answer: "Fresh Pasta", hints: ["Pasta made same day with eggs", "Traditional Italian style without drying"], category: "food" },
+  { clue: "Bitter Rind", answer: "Sweet Orange", hints: ["Most consumed citrus fruit worldwide", "Valencia and navel are the most popular varieties"], category: "food" },
+  { clue: "Weak Espresso", answer: "Strong Lager", hints: ["High alcohol beer style served cold", "Includes Stella Artois and Heineken brands"], category: "food" },
+  { clue: "Cold Roast", answer: "Hot Curry", hints: ["Spiced South Asian dish served warm", "One of Australia\'s most popular takeaway meals"], category: "food" },
+  { clue: "Flat Bread", answer: "Raised Dough", hints: ["Leavened dough risen with yeast before baking", "Used to make bread rolls and pizza bases"], category: "food" },
+  { clue: "Thin Broth", answer: "Thick Shake", hints: ["Blended ice cream drink served cold", "McDonald\'s and Hungry Jack\'s serve these"], category: "food" },
+  { clue: "Iced Coffee", answer: "Hot Chai", hints: ["Spiced Indian tea served warm with milk", "Made with cardamom ginger cinnamon and cloves"], category: "food" },
+  { clue: "Bland Pepper", answer: "Spicy Salsa", hints: ["Mexican dip made with tomato chilli and onion", "Served with corn chips as a starter"], category: "food" },
+  { clue: "Soft Taco", answer: "Hard Shell", hints: ["Crispy fried corn tortilla shell", "Tex-Mex fast food staple worldwide"], category: "food" },
+  { clue: "Warm Beer", answer: "Cold Brew", hints: ["Coffee steeped in cold water for many hours", "Smoother and less acidic than hot brewed coffee"], category: "food" },
+  { clue: "Tiny Banquet", answer: "Big Breakfast", hints: ["Large morning meal with eggs bacon toast", "Pub classic in Australia and the UK"], category: "food" },
+  { clue: "Dull Lager", answer: "Craft Beer", hints: ["Small batch artisan brewed beer", "Microbreweries produce thousands of varieties"], category: "food" },
+  { clue: "Cheap Plonk", answer: "Fine Wine", hints: ["Premium aged grape based alcoholic drink", "France Italy and Australia are top producers"], category: "food" },
+  { clue: "Dry Riesling", answer: "Sweet Moscato", hints: ["Italian sweet sparkling white wine", "Made from Muscat Blanc grapes in Piedmont"], category: "food" },
+  { clue: "Soggy Bottom", answer: "Crispy Top", hints: ["A golden baked crust on a pie or crumble", "Paul Hollywood judges this on Great British Bake"], category: "food" },
+  { clue: "Cold Porridge", answer: "Hot Chips", hints: ["Deep fried potato pieces served hot", "Australia\'s most popular takeaway side dish"], category: "food" },
+  { clue: "Cloudy Espresso", answer: "Flat White", hints: ["Coffee with espresso and steamed milk", "Invented in Australia or New Zealand in 1980s"], category: "food" },
+  { clue: "Dry Soup", answer: "Wet Risotto", hints: ["Italian rice dish cooked slowly in broth", "Arborio rice absorbs liquid gradually"], category: "food" },
+  { clue: "Ancient Cuisine", answer: "Modern Sushi", hints: ["Japanese dish of vinegared rice with fish", "Now served in restaurants worldwide"], category: "food" },
+  { clue: "Unfilled Croissant", answer: "Stuffed Dumpling", hints: ["Dumpling filled with meat or vegetables", "Eaten across Asia in many forms"], category: "food" },
+  { clue: "Still Soda", answer: "Sparkling Water", hints: ["Carbonated water with dissolved CO2", "Brands include Perrier and San Pellegrino"], category: "food" },
+  { clue: "Mild Wasabi", answer: "Spicy Mustard", hints: ["Sharp condiment made from mustard seeds", "French Dijon and English mustard are most famous"], category: "food" },
+  { clue: "Cooked Sashimi", answer: "Raw Steak", hints: ["Uncooked beef served rare or blue in restaurants", "Considered a delicacy in French cuisine"], category: "food" },
+  { clue: "Slow Tortoise", answer: "Sonic Hedgehog", hints: ["Sega mascot famous for running fast", "Debuted in 1991 on the Sega Genesis"], category: "videogames" },
+  { clue: "Friendly Darkness", answer: "Dark Souls", hints: ["FromSoftware notoriously difficult RPG", "Known for brutal difficulty and deep lore"], category: "videogames" },
+  { clue: "Immortal Peace", answer: "Mortal Kombat", hints: ["Think Finish Him", "Fighting arcade classic"], category: "videogames" },
+  { clue: "Weak Hero", answer: "Strong Villain", hints: ["The Joker is DC Comics greatest villain", "Has appeared in Batman media since 1940"], category: "videogames" },
+  { clue: "Day Dungeon", answer: "Night Castle", hints: ["Castlevania is the classic vampire castle game", "Konami series begun in 1986"], category: "videogames" },
+  { clue: "Dead World", answer: "Living Realm", hints: ["The Elder Scrolls features living realms", "Bethesda open world RPG series"], category: "videogames" },
+  { clue: "Cold Hell", answer: "Hot Heaven", hints: ["Heaven is a concept across world religions", "Has its own Wikipedia page on afterlife beliefs"], category: "videogames" },
+  { clue: "False Hero", answer: "True Villain", hints: ["The Joker is Batman\'s true villain nemesis", "Created by Bob Kane and Bill Finger in 1940"], category: "videogames" },
+  { clue: "Boring Quest", answer: "Exciting Journey", hints: ["Journey is a 2012 indie game by thatgamecompany", "Won multiple game of the year awards"], category: "videogames" },
+  { clue: "Tame Beast", answer: "Wild Animal", hints: ["Wild Animal is a concept in many games", "Including the Far Cry and Red Dead series"], category: "videogames" },
+  { clue: "Ugly Champion", answer: "Pretty Loser", hints: ["Pretty Loser is a Millencolin punk song", "Swedish punk rock band from Orebro"], category: "videogames" },
+  { clue: "Peaceful Pacifist", answer: "War Craft", hints: ["Think strategy game", "Blizzard RTS classic"], category: "videogames" },
+  { clue: "Down Arrow", answer: "Space Bar", hints: ["The space bar is the largest keyboard key", "Has its own Wikipedia page on keyboard layout"], category: "videogames" },
+  { clue: "White Knight", answer: "Black Pawn", hints: ["Chess pawn is the most sacrificed piece", "Can promote to any major piece at back rank"], category: "videogames" },
+  { clue: "Slow Runner", answer: "Fast Walker", hints: ["Fast Walker is an Olympic racewalking concept", "Racewalking is faster than it looks"], category: "videogames" },
+  { clue: "Basement Gamer", answer: "Street Fighter", hints: ["Think Ryu and Ken", "Hadouken!"], category: "videogames" },
+  { clue: "Sealed Portal", answer: "Open World", hints: ["Think sandbox games", "Free exploration format"], category: "videogames" },
+  { clue: "Cowardly Dragon", answer: "Brave Knight", hints: ["The brave knight slaying the dragon archetype", "Wikipedia page on knight as a cultural figure"], category: "videogames" },
+  ,
+  { clue: "Full Marathon", answer: "Short Sprint", hints: ["A sprint is a short fast run", "100m and 200m are Olympic sprint events"], category: "videogames" },
+  { clue: "Evil Light", answer: "Good Dark", hints: ["Darkside is the villain concept in Star Wars", "Luke Skywalker resists the dark side"], category: "videogames" },
+  { clue: "Peaceful Chaos", answer: "Angry Birds", hints: ["Think mobile game", "Slingshot pigs"], category: "videogames" },
+  { clue: "Losing Life", answer: "Mario Run", hints: ["Think mobile Mario", "Nintendo endless runner"], category: "videogames" },
+  { clue: "Cowardly Knight", answer: "Brave Pawn", hints: ["The pawn is chess\'s most sacrificed piece", "Can become a queen by reaching the back row"], category: "videogames" },
+  { clue: "Damp Mainland", answer: "Desert Island", hints: ["Think survival game", "Isolated tropical setting"], category: "videogames" }, { clue: "Dead End", answer: "Sandbox Game", hints: ["Think Minecraft or GTA", "Build anything freely"], category: "videogames" },
+  { clue: "Living Land", answer: "Dead Sea", hints: ["Saltiest body of water on Earth", "Located between Jordan and Israel"], category: "places" },
+  { clue: "Tiny Crack", answer: "Great Barrier", hints: ["Think Australian reef", "Great Barrier Reef"], category: "places" },
+  { clue: "Shallow Valley", answer: "Grand Canyon", hints: ["Massive gorge carved by the Colorado River", "Located in Arizona United States"], category: "places" },
+  { clue: "Noisy Valley", answer: "Silent Hill", hints: ["Think eerie quiet town", "Horror game location"], category: "places" },
+  { clue: "Warm Tundra", answer: "Cold Desert", hints: ["Antarctica is technically a cold desert", "Receives very little precipitation annually"], category: "places" },
+  { clue: "Tiny Puddle", answer: "Pacific Ocean", hints: ["Largest ocean covering a third of Earth", "Deepest point is the Mariana Trench"], category: "places" },
+  { clue: "Ugly Swamp", answer: "Beautiful Reef", hints: ["Great Barrier Reef off Queensland Australia", "Largest coral reef system in the world"], category: "places" },
+  { clue: "Underground Sky", answer: "Surface Cave", hints: ["Mammoth Cave is the world\'s longest cave", "Located in Kentucky United States"], category: "places" },
+  { clue: "Small Capital", answer: "Large Village", hints: ["The Vatican is the world\'s smallest state", "Located within Rome with about 800 residents"], category: "places" },
+  { clue: "Invisible Void", answer: "Black Hole", hints: ["Region where gravity prevents light escaping", "First photographed by Event Horizon Telescope 2019"], category: "places" },
+  { clue: "Dark Beach", answer: "Bright Cave", hints: ["The Blue Grotto in Capri is brilliantly lit", "Natural sea cave on the island of Capri Italy"], category: "places" },
+  { clue: "Frozen Desert", answer: "Sahara Sand", hints: ["World\'s largest hot desert in North Africa", "Covers most of northern Africa"], category: "places" },
+  { clue: "Indoor Market", answer: "Hyde Park", hints: ["Famous park in central London", "Hosts concerts and the Speakers Corner"], category: "places" },
+  { clue: "Rural Tokyo", answer: "Urban Outback", hints: ["Remote interior of Australia", "Covers about 70 percent of the continent"], category: "places" },
+  { clue: "Closed Horizon", answer: "Open Gate", hints: ["The Golden Gate Bridge in San Francisco", "Completed in 1937 it spans 2737 metres"], category: "places" },
+  { clue: "Wet Sahara", answer: "Dry Amazon", hints: ["The Amazon is the world\'s largest rainforest", "Covers 5.5 million square kilometres in Brazil"], category: "places" },
+  { clue: "Shallow Ocean", answer: "Deep Lake", hints: ["Lake Baikal is the world\'s deepest lake", "Located in Siberia Russia at 1642 metres deep"], category: "places" },
+  { clue: "New Construction", answer: "Ancient Ruins", hints: ["Think crumbling old buildings", "Archaeological site"], category: "places" },
+  { clue: "Closed Alley", answer: "Dead End", hints: ["A road or path with no through exit", "Also used metaphorically for futile situations"], category: "places" },
+  { clue: "North Hemisphere", answer: "South Pole", hints: ["Geographic south pole in Antarctica", "Roald Amundsen reached it first in 1911"], category: "places" },
+  { clue: "Tiny Continent", answer: "Big Island", hints: ["Largest island in the Hawaiian archipelago", "Home to active Kilauea volcano"], category: "places" },
+  { clue: "Bright Shore", answer: "Dark Alley", hints: ["Think dangerous street", "Shadowy narrow urban lane"], category: "places" },
+  { clue: "Inland Volcano", answer: "Coastal Iceland", hints: ["North Atlantic island of fire and ice", "Population of around 370000 people"], category: "places" },
+  { clue: "Bright Abyss", answer: "Dark Void", hints: ["Empty space or a vast emptiness", "Also a 2010 science fiction novel"], category: "places" },
+  { clue: "Cowardly Pussycat", answer: "Brave Bull", hints: ["Pamplona running of the bulls in Spain", "Held every July at the San Fermin festival"], category: "places" },
+  { clue: "Loud Day", answer: "Silent Night", hints: ["Famous Christmas carol from 1818", "Written by Franz Xaver Gruber in Austria"], category: "songs" },
+  { clue: "End Tears", answer: "Happy Birthday", hints: ["Most sung song in the English language", "Written by Mildred and Patty Hill in 1893"], category: "songs" },
+  { clue: "Day Tripper", answer: "Night Rider", hints: ["Day Tripper is the 1965 Beatles double A-side", "John Lennon and Paul McCartney wrote it"], category: "songs" },
+  { clue: "Ugly Truth", answer: "Beautiful Lie", hints: ["30 Seconds to Mars 2005 rock anthem", "Released on the Beautiful Lie album"], category: "songs" },
+  { clue: "Slow Dance", answer: "Fast Car", hints: ["Tracy Chapman 1988 folk rock classic", "Reached number six on the US Billboard chart"], category: "songs" },
+  { clue: "Opening Morning", answer: "Closing Time", hints: ["Think Semisonic", "Last song of the night"], category: "songs" },
+  { clue: "Forget Tomorrow", answer: "Remember Yesterday", hints: ["Yesterday is the famous Beatles 1965 song", "Paul McCartney reportedly wrote it in a dream"], category: "songs" },
+  { clue: "Dark Sunlight", answer: "Bright Moonlight", hints: ["Moonlight Sonata Beethoven 1801 piano piece", "One of the most recognised piano compositions"], category: "songs" },
+  { clue: "Sober Wild", answer: "Drunk Love", hints: ["Drunk in Love is a Beyonce and Jay-Z song", "From the self-titled Beyonce 2013 album"], category: "songs" },
+  { clue: "Foe Territory", answer: "Friend Zone", hints: ["Friend Zone is a Fireboy DML 2019 song", "Nigerian Afrobeats artist"], category: "songs" },
+  { clue: "Hate Song", answer: "Love Ballad", hints: ["Love Ballad is an LTD 1976 soul song", "Jeffrey Osborne sang lead vocals"], category: "songs" },
+  { clue: "Night Coward", answer: "Day Hero", hints: ["Day Hero is a Passenger 2012 song", "Michael Rosenberg performs as Passenger"], category: "songs" },
+  { clue: "Cold Sunshine", answer: "Hot Stuff", hints: ["Donna Summer disco classic from 1979", "Reached number one in the United States"], category: "songs" },
+  { clue: "Dull Night", answer: "Bright Eyes", hints: ["Art Garfunkel 1979 Watership Down theme", "Also a band fronted by Conor Oberst"], category: "songs" },
+  { clue: "Loud Whisper", answer: "Silent Scream", hints: ["Silent Scream is a Slayer 1986 thrash metal song", "From the Reign in Blood album"], category: "songs" },
+  { clue: "Ancient Song", answer: "Modern Classic", hints: ["A Modern Classic is a Paloma Faith song", "From the 2012 Fall to Grace album"], category: "songs" },
+  { clue: "Dry Tears", answer: "Wet Smile", hints: ["Wet Smile is a Ryn Weaver song", "Released on her 2014 Promises EP"], category: "songs" },
+  { clue: "Sunny Night Man", answer: "Rainy Day Woman", hints: ["Think Bob Dylan 1966", "Everybody must get stoned"], category: "songs" },
+  { clue: "Timid Mouse", answer: "Brave Lion", hints: ["Think courage anthem", "King of the jungle"], category: "songs" },
+  { clue: "Narrow Mind", answer: "Broad Street", hints: ["Broad Street is a Bruce Springsteen album", "Born in the USA was the iconic single"], category: "songs" },
+  { clue: "Shrinking Violet", answer: "Growing Pains", hints: ["Growing Pains is a Macklemore 2017 song", "Also a 1985 ABC sitcom starring Alan Thicke"], category: "songs" },
+  { clue: "Soft Roar", answer: "Hard Rain", hints: ["Hard Rain is a Bob Dylan 1976 live album", "A Hard Rain\'s A-Gonna Fall is the famous track"], category: "songs" },
+  { clue: "Ancient Girl", answer: "Modern Boy", hints: ["Think David Bowie", "Ziggy Stardust era"], category: "songs" },
+  { clue: "Hate Falsely", answer: "Love Truly", hints: ["Think love song", "Real song title"], category: "songs" },
+  { clue: "Peaceful Riot", answer: "Civil War", hints: ["Civil War is a Guns N Roses 1990 ballad", "From the Use Your Illusion II album"], category: "songs" },
+  { clue: "Timid Lambs", answer: "Brave Lions", hints: ["British and Irish Lions rugby union touring side", "Tour every four years to southern hemisphere"], category: "sports" },
+  { clue: "Dark Moons", answer: "Phoenix Suns", hints: ["NBA team from Phoenix Arizona", "Play at the Footprint Center in Phoenix"], category: "sports" },
+  { clue: "Slow Crawler", answer: "Usain Bolt", hints: ["World\'s fastest man from Jamaica", "Ran 100m in 9.58 seconds in Berlin 2009"], category: "sports" },
+  { clue: "Broken Racquet", answer: "Tennis Ball", hints: ["Hollow rubber ball covered in felt", "Used in all forms of tennis worldwide"], category: "sports" },
+  { clue: "Timid Kitties", answer: "Brave Tigers", hints: ["Tigers is one of the most common team names", "Richmond Tigers are AFL premiers multiple times"], category: "sports" },
+  { clue: "Cowardly Bear", answer: "Brave Eagle", hints: ["Philadelphia Eagles are the NFL team", "Won their first Super Bowl in February 2018"], category: "sports" },
+  { clue: "Frozen Flames", answer: "Miami Heat", hints: ["Think NBA team", "Florida basketball team"], category: "sports" },
+  { clue: "Pointless Giver", answer: "Goal Keeper", hints: ["Think between the posts", "Last line of defence"], category: "sports" },
+  { clue: "Heavy Feather", answer: "Light Heavyweight", hints: ["Boxing weight class between middle and heavy", "Muhammad Ali fought as a light heavyweight early on"], category: "sports" },
+  { clue: "Dull Edge", answer: "Sharp Blade", hints: ["The blade of an ice skate cuts into the ice", "Figure skaters use blades with two edges"], category: "sports" },
+  { clue: "Tame Thunder", answer: "Wild Lightning", hints: ["Oklahoma City Thunder are the NBA team", "Kevin Durant played there from 2008 to 2016"], category: "sports" },
+  { clue: "Losing Ace", answer: "Winning Serve", hints: ["A serve that the opponent cannot return", "An ace in tennis is an unreturnable serve"], category: "sports" },
+  { clue: "Tiny Bat", answer: "Big Glove", hints: ["A boxing glove is large and padded", "Amateur boxing uses 10 to 12 ounce gloves"], category: "sports" },
+  { clue: "Soft Fairway", answer: "Hard Court", hints: ["Hard court is a sealed surface for tennis", "US Open and Australian Open use hard courts"], category: "sports" },
+  { clue: "Peaceful Combat", answer: "Martial Arts", hints: ["Martial arts include karate judo and taekwondo", "Wikipedia page on martial arts traditions"], category: "sports" },
+  { clue: "Slow Pedal", answer: "Fast Lane", hints: ["The fastest lane on a motorway or racetrack", "Also used metaphorically for high speed living"], category: "sports" },
+  { clue: "White Moons", answer: "Black Stars", hints: ["Think Ghana football", "African team nickname"], category: "sports" },
+  { clue: "Indoor Swimming", answer: "Outdoor Cricket", hints: ["Cricket is played on outdoor grass ovals", "Australia\'s national summer sport"], category: "sports" },
+  { clue: "Cowardly Wallaby", answer: "Brave Kangaroo", hints: ["The Kangaroos are the Australian national rugby league team", "Also the nickname for Australia\'s national team"], category: "sports" },
+  { clue: "Dry Pool", answer: "Wet Track", hints: ["A wet track in horse racing after heavy rain", "Affects race times and horse performance"], category: "sports" },
+  { clue: "Weak Swimmer", answer: "Michael Phelps", hints: ["Most decorated Olympian in history", "Won 23 gold medals across four Olympic Games"], category: "sports" },
+  { clue: "Narrow Fairway", answer: "Broad Stroke", hints: ["A broad stroke swim technique covers distance", "Freestyle and breaststroke use broad arm strokes"], category: "sports" },
+  { clue: "Slow Arrow", answer: "Fast Bow", hints: ["The bow propels arrows at high speed in archery", "Olympic archery uses recurve bows"], category: "sports" },
+  { clue: "Amateur Oval", answer: "Professional Ring", hints: ["A boxing ring is where professional bouts occur", "Standard ring is 16 to 24 feet square"], category: "sports" },
+  { clue: "Summer Pool", answer: "Winter Olympics", hints: ["Think Sochi or Innsbruck", "Cold weather games"], category: "sports" },
+  { clue: "Powerless Weakness", answer: "Super Strength", hints: ["Superman\'s primary physical ability", "Allows him to lift buildings and stop trains"], category: "superheroes" },
+  { clue: "Feeble Mortal", answer: "Wonder Woman", hints: ["Diana Prince Amazonian warrior princess", "Gal Gadot plays her in the DC Extended Universe"], category: "superheroes" },
+  { clue: "Clumsy Numbness", answer: "Spider Sense", hints: ["Peter Parker\'s danger warning ability", "Tingles before danger arrives in Marvel comics"], category: "superheroes" },
+  { clue: "Bright Butler", answer: "Dark Knight", hints: ["Batman\'s famous title in DC Comics", "Christian Bale plays him in Christopher Nolan trilogy"], category: "superheroes" },
+  { clue: "Slow Bronze", answer: "Quick Silver", hints: ["Think X-Men speedster", "Fastest mutant"], category: "superheroes" },
+  { clue: "Hot Firestar", answer: "Cold Iceman", hints: ["Think X-Men", "Fire vs ice mutant"], category: "superheroes" },
+  { clue: "Visible Ghost", answer: "Invisible Man", hints: ["H G Wells 1897 science fiction novel", "Griffin makes himself invisible using science"], category: "superheroes" },
+  { clue: "Powerless Mineral", answer: "Strong Kryptonite", hints: ["Superman\'s famous fatal weakness mineral", "Named after his destroyed home planet Krypton"], category: "superheroes" },
+  { clue: "Cowardly Thor", answer: "Brave Loki", hints: ["Loki is the Norse trickster god and Marvel villain", "Tom Hiddleston plays Loki in the MCU"], category: "superheroes" },
+  { clue: "Tiny Colossus", answer: "Huge Sprite", hints: ["Colossus is a giant steel X-Men member", "Piotr Rasputin can turn his body to organic steel"], category: "superheroes" },
+  { clue: "Female Batman", answer: "Male Batwoman", hints: ["Batwoman is Kate Kane DC Comics character", "Has her own Wikipedia page and TV series"], category: "superheroes" },
+  { clue: "Powerless Villain", answer: "Mighty Thor", hints: ["Norse god of thunder in Marvel Comics", "Chris Hemsworth plays him in the MCU"], category: "superheroes" },
+  { clue: "Loud Ninja", answer: "Silent Assassin", hints: ["A trained covert killer who moves without sound", "Hitman game series features a Silent Assassin rating"], category: "superheroes" },
+  { clue: "Kind Dumbass", answer: "Evil Genius", hints: ["Think supervillain IQ", "Brilliant but wicked"], category: "superheroes" },
+  { clue: "Weak Pacifist", answer: "Iron Man", hints: ["Think Tony Stark", "Avenger in a suit"], category: "superheroes" },
+  { clue: "Passive Aggressor", answer: "Aggressive Pacifist", hints: ["A pacifist who takes active nonviolent action", "Gandhi is the most famous aggressive pacifist"], category: "superheroes" },
+  { clue: "Day Knight", answer: "Night Hawk", hints: ["Marvel Comics superhero and Avenger", "Richmond is the alter ego of Nighthawk"], category: "superheroes" },
+  { clue: "Normal Weakness", answer: "Super Power", hints: ["Think special ability", "Superhero capability"], category: "superheroes" },
+  { clue: "Mortal Olympian", answer: "Immortal Zeus", hints: ["Think king of the gods", "Greek god of lightning"], category: "superheroes" },
+  { clue: "Unmasked Mystery", answer: "Masked Rider", hints: ["Kamen Rider is a Japanese superhero franchise", "Created by Shotaro Ishinomori in 1971"], category: "superheroes" },
+  { clue: "Soft Metal", answer: "Hard Light", hints: ["Hard light is intense directional illumination", "Used in photography and as a superhero weapon"], category: "superheroes" },
+  { clue: "Known Stranger", answer: "Unknown Familiar", hints: ["A familiar is a supernatural companion animal", "Associated with witches in European folklore"], category: "superheroes" },
+  { clue: "Glacial Plodder", answer: "Flash Gordon", hints: ["Think fastest hero", "Lightning bolt symbol"], category: "superheroes" },
+  ,
+  { clue: "Weak Gravity", answer: "Strong Force", hints: ["The strong nuclear force holds atoms together", "One of the four fundamental forces of physics"], category: "superheroes" }, { clue: "Spineless Villain", answer: "Super Hero", hints: ["Think Marvel or DC", "Saves the day"], category: "superheroes" },
+  { clue: "Ancient Analogue", answer: "Modern Digital", hints: ["Digital technology uses binary code", "Wikipedia page on digital electronics"], category: "sciencetech" },
+  { clue: "Empty Universe", answer: "Big Bang", hints: ["The origin event of the universe", "Occurred approximately 13.8 billion years ago"], category: "sciencetech" },
+  { clue: "Warm Darkness", answer: "Cold Light", hints: ["Cold light is luminescence without heat", "Produced by fireflies and deep sea creatures"], category: "sciencetech" },
+  { clue: "Bright Dark Setting", answer: "Dim Light Mode", hints: ["Think phone display", "Easier on eyes at night"], category: "sciencetech" },
+  { clue: "Loud Vibration", answer: "Silent Wave", hints: ["A silent wave is used in seismic detection", "Seismographs detect these underground waves"], category: "sciencetech" },
+  { clue: "Slow Download", answer: "Fast Upload", hints: ["Upload speed sends data from your device", "Download receives data to your device"], category: "sciencetech" },
+  { clue: "Soft Hardware", answer: "Hard Software", hints: ["Software is the programs running on a device", "Wikipedia page on software engineering"], category: "sciencetech" },
+  { clue: "Certain Uncertainty", answer: "Unsure Certainty", hints: ["Heisenberg Uncertainty Principle in physics", "Cannot know both position and momentum exactly"], category: "sciencetech" },
+  { clue: "Dead Star", answer: "Living Planet", hints: ["A planet capable of supporting life", "Earth is the only confirmed living planet"], category: "sciencetech" },
+  { clue: "Modern Hieroglyphic", answer: "Cave Painting", hints: ["Prehistoric art on rock or cave walls", "Found in Lascaux France and Altamira Spain"], category: "sciencetech" },
+  { clue: "Cheap Quantum", answer: "Expensive Classical", hints: ["Classical computers use binary bits", "Quantum computers use qubits instead"], category: "sciencetech" },
+  { clue: "Visible Infrared", answer: "Invisible Light", hints: ["Infrared light is beyond the visible spectrum", "Used in remote controls and thermal cameras"], category: "sciencetech" },
+  { clue: "Warm Cold Fusion", answer: "Cool Hot Fission", hints: ["Nuclear fission splits atoms to release energy", "Used in nuclear power plants worldwide"], category: "sciencetech" },
+  { clue: "Tiny Galaxy", answer: "Huge Atom", hints: ["The atom is the basic building block of matter", "Has its own Wikipedia page on atomic structure"], category: "sciencetech" },
+  { clue: "Fake Real", answer: "Actual Virtual", hints: ["Think VR headset", "Computer-generated reality"], category: "sciencetech" },
+  { clue: "Slow Processor", answer: "Fast Memory", hints: ["RAM is fast short term computer memory", "Wikipedia page on random access memory"], category: "sciencetech" },
+  { clue: "Analogue Clock", answer: "Digital Watch", hints: ["Digital watches display numbers not hands", "Casio and Timex made digital watches mainstream"], category: "sciencetech" },
+  { clue: "Simple Machine", answer: "Complex Algorithm", hints: ["An algorithm is a step-by-step problem solution", "Wikipedia page on algorithms in computer science"], category: "sciencetech" },
+  { clue: "Narrow Bandwidth", answer: "Broad Spectrum", hints: ["Broad spectrum refers to wide range coverage", "Used in medicine and electromagnetic technology"], category: "sciencetech" },
+  { clue: "Open Proprietary", answer: "Closed Source", hints: ["Proprietary software with hidden code", "Opposite of Linux and Firefox open source model"], category: "sciencetech" },
+  { clue: "Light Dark Energy", answer: "Heavy Bright Matter", hints: ["Dark matter makes up 27 percent of universe", "Does not interact with electromagnetic force"], category: "sciencetech" },
+  { clue: "Wired Wireless", answer: "Bluetooth Signal", hints: ["Short range wireless technology standard", "Named after Danish king Harald Bluetooth"], category: "sciencetech" },
+  { clue: "Real Processed", answer: "Synthetic Natural", hints: ["Think lab-made vs organic", "Opposite of organic"], category: "sciencetech" },
+  { clue: "Bright Everything", answer: "Dark Matter", hints: ["Think invisible universe", "Makes up most of the universe"], category: "sciencetech" },
+  { clue: "Slow Evolution", answer: "Fast Mutation", hints: ["Genetic mutation changes DNA rapidly", "Wikipedia page on mutation in molecular biology"], category: "sciencetech" },
+  { clue: "Hot Truce", answer: "Cold War", hints: ["Think USA vs USSR", "Post WWII nuclear tension"], category: "history" },
+  { clue: "Small Empire", answer: "Huge Colony", hints: ["The British Empire was the largest in history", "At peak covered a quarter of Earth\'s land"], category: "history" },
+  { clue: "Tiny Molehill", answer: "Great Wall", hints: ["Ancient Chinese defensive fortification", "Over 21000 kilometres long"], category: "history" },
+  { clue: "Frozen Edinburgh", answer: "Fire London", hints: ["Think 1666", "Great fire in English capital"], category: "history" },
+  { clue: "Fragile Republic", answer: "Roman Empire", hints: ["Largest empire of the ancient Western world", "At peak controlled most of the known Western world"], category: "history" },
+  { clue: "Tiny Tomb", answer: "Great Pyramid", hints: ["Oldest of the Seven Ancient Wonders", "Built for Pharaoh Khufu around 2560 BC"], category: "history" },
+  { clue: "Modern Babylon", answer: "Ancient Athens", hints: ["Birthplace of democracy and Western philosophy", "Home of Socrates Plato and the Parthenon"], category: "history" },
+  { clue: "Peaceful Conqueror", answer: "Violent Diplomat", hints: ["Diplomacy is peaceful resolution of conflict", "Wikipedia page on international relations"], category: "history" },
+  { clue: "Cold Ice Age", answer: "Hot Warm Period", hints: ["The Medieval Warm Period lasted 950 to 1250 AD", "Allowed Viking settlement of Greenland"], category: "history" },
+  { clue: "Long Peace", answer: "Hundred Years", hints: ["The Hundred Years War lasted 1337 to 1453", "Between the kingdoms of England and France"], category: "history" },
+  { clue: "Vibrant Tongue", answer: "Dead Language", hints: ["Latin is the most famous dead language", "Still used in science law and the Catholic Church"], category: "history" },
+  { clue: "Friendly Invasion", answer: "Hostile Welcome", hints: ["D-Day was the Allied invasion of Normandy", "June 6 1944 was the largest seaborne invasion"], category: "history" },
+  { clue: "Peaceful Viking", answer: "Violent Monk", hints: ["Viking raiders attacked monasteries across Europe", "Lindisfarne raid in 793 AD began the Viking Age"], category: "history" },
+  { clue: "Light Middle", answer: "Dark Ages", hints: ["Early medieval European period", "Roughly 500 AD to 1000 AD after Rome fell"], category: "history" },
+  { clue: "Ancient Freedom", answer: "Modern Slavery", hints: ["Think historical oppression", "Opposite of emancipation"], category: "history" },
+  { clue: "Modern Caveman", answer: "Ancient Roman", hints: ["Romans had concrete underfloor heating", "Also had running water and sewage systems"], category: "history" },
+  { clue: "Cowardly General", answer: "Brave Soldier", hints: ["The Unknown Soldier represents all fallen troops", "Tombs of unknown soldiers exist in many countries"], category: "history" },
+  { clue: "Female King", answer: "Male Queen", hints: ["A male consort is the husband of a ruling queen", "Prince Philip was Queen Elizabeth the seconds consort"], category: "history" },
+  { clue: "Tiny Battle", answer: "Huge Skirmish", hints: ["Battle of Thermopylae was a famous skirmish", "300 Spartans held off Persian army in 480 BC"], category: "history" },
+  { clue: "Tiny Modern Disorder", answer: "Great Ancient Empire", hints: ["Think Rome or Greece", "Ancient superpower"], category: "history" },
+  { clue: "False Modern Event", answer: "True Ancient History", hints: ["Think recorded past", "Study of real events"], category: "history" },
+  { clue: "Shrinking Empire", answer: "Growing Colony", hints: ["Colonial expansion grew European empires", "Wikipedia page on colonialism and expansion"], category: "history" },
+  { clue: "Loud Diplomacy", answer: "Silent Treaty", hints: ["A secret treaty negotiated without public knowledge", "Many Cold War agreements were secret treaties"], category: "history" },
+  { clue: "Modern Mythology", answer: "Ancient Legend", hints: ["Ancient legends predate recorded history", "Wikipedia page on legend versus myth distinction"], category: "history" },
+  { clue: "Short Millennium", answer: "Long Decade", hints: ["Think 1000 years vs 10", "Millennium is much longer"], category: "history" },
+  { clue: "Gentle Heaven", answer: "Fierce Hades", hints: ["Greek god of the underworld and the dead", "Brother of Zeus and Poseidon"], category: "mythology" },
+  { clue: "Strong Toe", answer: "Achilles Heel", hints: ["Famous Greek vulnerability concept", "His mother held him by the heel when dipping him"], category: "mythology" },
+  { clue: "Light Hades", answer: "Dark Zeus", hints: ["Zeus is the king of the Greek gods", "Rules from Mount Olympus with lightning bolts"], category: "mythology" },
+  { clue: "Peaceful Mars", answer: "Violent Venus", hints: ["Venus is the Roman goddess of love and beauty", "Greek equivalent is Aphrodite"], category: "mythology" },
+  { clue: "Ugly Aphrodite", answer: "Beautiful Medusa", hints: ["Medusa was once beautiful before her curse", "Her gaze turned onlookers to stone"], category: "mythology" },
+  { clue: "Daytime Vampire", answer: "Nighttime Human", hints: ["Vampires are mythological undead creatures", "Dracula is the most famous literary vampire"], category: "mythology" },
+  { clue: "Dying Ember", answer: "Immortal Phoenix", hints: ["Think fire and rebirth", "Bird that rises from ashes"], category: "mythology" },
+  { clue: "Friendly Minotaur", answer: "Hostile Unicorn", hints: ["The unicorn is a gentle mythical horse creature", "Wikipedia page on unicorn across world mythology"], category: "mythology" },
+  { clue: "Blind Argus", answer: "Giant Cyclops", hints: ["The Cyclops is a one-eyed giant of Greek myth", "Polyphemus is blinded by Odysseus in the Odyssey"], category: "mythology" },
+  { clue: "Small Mountain", answer: "Mount Olympus", hints: ["Home of the Greek gods in mythology", "Also the highest peak in Greece at 2917 metres"], category: "mythology" },
+  { clue: "Peaceful Zeus", answer: "Warlike Hera", hints: ["Hera is queen of the gods and Zeus\'s wife", "Often portrayed as vengeful and jealous"], category: "mythology" },
+  { clue: "Visible Banshee", answer: "Invisible Ghost", hints: ["A ghost is a spirit of the dead", "Wikipedia page on ghosts across world cultures"], category: "mythology" },
+  { clue: "Land Mermaid", answer: "Ocean Centaur", hints: ["A centaur is half human and half horse", "Famous centaurs include Chiron the teacher"], category: "mythology" },
+  { clue: "Cold Prometheus", answer: "Hot Poseidon", hints: ["Poseidon is the Greek god of the sea", "Brother of Zeus and Hades in Greek mythology"], category: "mythology" },
+  { clue: "Happy Hades", answer: "Sad Zeus", hints: ["Zeus is often depicted as angry and vengeful", "Throws lightning bolts when displeased"], category: "mythology" },
+  { clue: "Young Methuselah", answer: "Old Newborn", hints: ["Methuselah lived 969 years in the Bible", "The oldest person mentioned in the Old Testament"], category: "mythology" },
+  { clue: "Gentle Gorgon", answer: "Fierce Angel", hints: ["Gorgons were fierce creatures in Greek myth", "Medusa is the most famous gorgon"], category: "mythology" },
+  { clue: "Tiny Leviathan", answer: "Giant Squid", hints: ["Think deep sea monster", "Real giant cephalopod"], category: "mythology" },
+  { clue: "Cold Helios", answer: "Hot Selene", hints: ["Selene is the Greek goddess of the moon", "Her Roman equivalent is Luna"], category: "mythology" },
+  { clue: "Dark Rainbow", answer: "Bright Iris", hints: ["Think Greek goddess", "Goddess of the rainbow"], category: "mythology" },
+  { clue: "Dead Peasant", answer: "Living God", hints: ["Think deity worship", "Worshipped immortal figure"], category: "mythology" },
+  { clue: "Short Infinity", answer: "Long Moment", hints: ["Kairos is the Greek concept of opportune moment", "Different from Chronos which is linear time"], category: "mythology" },
+  { clue: "Cowardly Heracles", answer: "Brave Odysseus", hints: ["Odysseus is the cunning hero of Homer\'s Odyssey", "Travels for ten years trying to get home from Troy"], category: "mythology" },
+  { clue: "Tame Cerberus", answer: "Wild Cyclops", hints: ["The Cyclops Polyphemus is wild and fearsome", "Odysseus blinds him to escape the cave"], category: "mythology" },
+  { clue: "Tiny Drought", answer: "Great Flood", hints: ["Think biblical deluge", "Noah's story"], category: "mythology" },
+  { clue: "Night Nurse", answer: "Day Surgeon", hints: ["A surgeon performs operations during the day", "Wikipedia page on surgery as a medical profession"], category: "occupation" },
+  { clue: "Rubbish Collector", answer: "Treasure Hunter", hints: ["Someone who searches for valuable lost items", "Wikipedia page on treasure hunting"], category: "occupation" },
+  { clue: "Death Sailor", answer: "Life Guard", hints: ["A lifeguard patrols beaches and pools", "Surf Life Saving Australia trains thousands"], category: "occupation" },
+  { clue: "Outdoor Miner", answer: "Indoor Farmer", hints: ["A hydroponics or greenhouse farmer works indoors", "Wikipedia page on indoor farming techniques"], category: "occupation" },
+  { clue: "War Destroyer", answer: "Civil Engineer", hints: ["Think building bridges", "Designs infrastructure"], category: "occupation" },
+  { clue: "Loud Librarian", answer: "Silent Auctioneer", hints: ["An auctioneer calls bids quickly and loudly", "Christie\'s and Sotheby\'s employ auctioneers"], category: "occupation" },
+  { clue: "Day Bartender", answer: "Night Baker", hints: ["Bakers work through the night to bake fresh", "Most commercial bakeries start work at midnight"], category: "occupation" },
+  { clue: "Amateur Presenter", answer: "Professional Comedian", hints: ["A comedian performs comedy for a living", "Wikipedia page on stand-up comedy profession"], category: "occupation" },
+  { clue: "Slow Surgeon", answer: "Fast Tradie", hints: ["A tradie is an Australian skilled tradesperson", "Includes plumbers electricians and carpenters"], category: "occupation" },
+  { clue: "Dry Plumber", answer: "Wet Electrician", hints: ["An electrician works with wiring and circuits", "Wikipedia page on electrician as a trade"], category: "occupation" },
+  { clue: "Peace Soldier", answer: "War Correspondent", hints: ["A war correspondent reports from conflict zones", "Wikipedia page on war journalism"], category: "occupation" },
+  { clue: "Talking Mime", answer: "Silent Comedian", hints: ["A mime artist performs without speaking", "Marcel Marceau is the most famous mime artist"], category: "occupation" },
+  { clue: "Cowardly Soldier", answer: "Brave Nurse", hints: ["Nurses show courage caring for patients daily", "Florence Nightingale founded modern nursing"], category: "occupation" },
+  { clue: "Losing Lawyer", answer: "Winning Accountant", hints: ["An accountant manages financial records", "Wikipedia page on accounting as a profession"], category: "occupation" },
+  { clue: "Slow Journalist", answer: "Fast Barista", hints: ["A barista makes espresso-based coffee drinks", "Wikipedia page on barista as a profession"], category: "occupation" },
+  { clue: "Amateur Surgeon", answer: "Professional Butcher", hints: ["A butcher cuts and prepares meat for sale", "Wikipedia page on butcher as a profession"], category: "occupation" },
+  { clue: "Weak Physio", answer: "Strong Masseuse", hints: ["A masseuse performs therapeutic massage", "Wikipedia page on massage therapy"], category: "occupation" },
+  { clue: "Cowardly Lawyer", answer: "Brave Journalist", hints: ["Investigative journalists take great risks", "Wikipedia page on investigative journalism"], category: "occupation" },
+  { clue: "Cold Chef", answer: "Hot Barista", hints: ["A barista specialises in hot espresso drinks", "Professional certification exists for baristas"], category: "occupation" },
+  { clue: "Indoor Roofer", answer: "Outdoor Plumber", hints: ["A plumber works with pipes both inside and out", "Wikipedia page on plumbing as a skilled trade"], category: "occupation" },
+  { clue: "Weak Defender", answer: "Strong Prosecutor", hints: ["A prosecutor argues cases in a court of law", "Wikipedia page on prosecution in criminal law"], category: "occupation" },
+  { clue: "Rural Doctor", answer: "City Farmer", hints: ["An urban farmer grows food in the city", "Wikipedia page on urban agriculture"], category: "occupation" },
+  { clue: "Night Electrician", answer: "Day Plumber", hints: ["A plumber installs and repairs water systems", "One of Australia\'s highest paid trades"], category: "occupation" },
+  { clue: "Destroy Architect", answer: "Build Restorer", hints: ["Think renovation", "Repairs old buildings"], category: "occupation" },
+  { clue: "Boring Comedian", answer: "Exciting Stuntman", hints: ["Think action movies", "Does dangerous things for actors"], category: "occupation" }
+];
+
+console.log(`Opposhits: ${CARDS.length} cards loaded across ${CATEGORIES.length} categories.`);
+
+</script>
+<script>
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let currentCategory = null;
+let sessionCards = [];
+let currentCardIndex = 0;
+let score = 0;
+let mulliganUsed = false;
+let hintsUsed = 0;
+let currentHintIndex = 0;
+let cardAnswered = false;
+
+// Stats
+let statCorrect = 0;
+let statHints = 0;
+let statJimmyStole = 0;
+let statMultigans = 0;
+let statRevealed = 0;
+
+const TOFOP_IMG = document.querySelector('.tofop-logo').src;
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+function init() {
+  buildCategoryGrid();
+  document.getElementById('answer-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitAnswer();
+  });
+}
+
+function buildCategoryGrid() {
+  const grid = document.getElementById('category-grid');
+  grid.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const count = cat.id === 'random'
+      ? CARDS.filter(c => c.category !== 'random').length
+      : CARDS.filter(c => c.category === cat.id).length;
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (cat.id === 'random' ? ' random-btn' : '');
+    btn.innerHTML = `
+      <span class="cat-emoji">${cat.emoji}</span>
+      <span class="cat-name">${cat.name}</span>
+    `;
+    btn.onclick = () => startGame(cat);
+    grid.appendChild(btn);
+  });
+}
+
+// ═══════════════════════════════════════════
+// SCREENS
+// ═══════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ═══════════════════════════════════════════
+// GAME START
+// ═══════════════════════════════════════════
+function startGame(cat) {
+  currentCategory = cat;
+
+  // Reset state
+  score = 0;
+  mulliganUsed = false;
+  hintsUsed = 0;
+  currentCardIndex = 0;
+  statCorrect = 0;
+  statHints = 0;
+  statJimmyStole = 0;
+  statMultigans = 0;
+  statRevealed = 0;
+
+  // Shuffle and pick 10 cards — random draws from all categories
+  const catCards = cat.id === 'random'
+    ? CARDS.filter(c => c.category !== 'random')
+    : CARDS.filter(c => c.category === cat.id);
+  sessionCards = shuffle([...catCards]).slice(0, 5);
+
+  showScreen('game-screen');
+  document.getElementById('header-cat').textContent = cat.emoji + ' ' + cat.name;
+  renderCard();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ═══════════════════════════════════════════
+// CARD RENDER
+// ═══════════════════════════════════════════
+function renderCard() {
+  cardAnswered = false;
+  currentHintIndex = 0;
+
+  const card = sessionCards[currentCardIndex];
+  const cardNum = currentCardIndex + 1;
+
+  // Header
+  document.getElementById('header-progress').textContent = `Card ${cardNum} of 5`;
+  document.getElementById('progress-fill').style.width = (cardNum / 5 * 100) + '%';
+  document.getElementById('score-value').textContent = formatScore(score);
+
+  // Card content
+  // In random mode, show the card's actual category
+  const cardCat = currentCategory.id === 'random'
+    ? CATEGORIES.find(c => c.id === card.category) || currentCategory
+    : currentCategory;
+  document.getElementById('card-cat-badge').textContent = cardCat.emoji + ' ' + cardCat.name;
+  document.getElementById('card-number').textContent = `${cardNum}/10`;
+  document.getElementById('clue-text').textContent = card.clue;
+
+  // Flip card: start on back, flip to front
+  const inner = document.getElementById('card-inner');
+  inner.classList.remove('flipped');
+  setTimeout(() => inner.classList.add('flipped'), 400);
+
+  // Reset UI
+  const input = document.getElementById('answer-input');
+  input.value = '';
+  input.className = 'answer-input';
+  input.disabled = false;
+
+  document.getElementById('hint-box').classList.remove('visible');
+  document.getElementById('hint-text').textContent = '';
+
+  document.getElementById('result-box').className = 'result-box';
+  document.getElementById('btn-next').classList.remove('visible');
+
+  document.getElementById('input-area').style.display = 'flex';
+
+  // Mulligan button
+  const mulliganBtn = document.getElementById('btn-mulligan');
+  mulliganBtn.disabled = mulliganUsed;
+  document.getElementById('mulligan-count').textContent = mulliganUsed ? '0 remaining' : '1 remaining';
+
+  // Hint button
+  updateHintButton();
+
+  setTimeout(() => input.focus(), 700);
+}
+
+function updateHintButton() {
+  const card = sessionCards[currentCardIndex];
+  const btn = document.getElementById('btn-hint');
+  const allHintsUsed = currentHintIndex >= card.hints.length;
+  btn.disabled = allHintsUsed || cardAnswered;
+
+  if (currentHintIndex === 0) {
+    document.getElementById('hint-cost-label').textContent = '-0.5 pts';
+  } else if (currentHintIndex === 1) {
+    document.getElementById('hint-cost-label').textContent = '-0.5 pts';
+  } else {
+    document.getElementById('hint-cost-label').textContent = 'none left';
+  }
+}
+
+function formatScore(s) {
+  if (Number.isInteger(s)) return s.toString();
+  return s.toFixed(1);
+}
+
+// ═══════════════════════════════════════════
+// ANSWER
+// ═══════════════════════════════════════════
+function normalise(str) {
+  return str
+    .toLowerCase()
+    .replace(/^(the|a|an)\s+/i, '')
+    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function fuzzyMatch(input, answer) {
+  const a = normalise(input);
+  const b = normalise(answer);
+  if (a === b) return true;
+
+  // Allow off by one Levenshtein for short strings
+  if (Math.abs(a.length - b.length) > 2) return false;
+  const dist = levenshtein(a, b);
+  if (a.length <= 4) return dist === 0;
+  if (a.length <= 8) return dist <= 1;
+  return dist <= 2;
+}
+
+function levenshtein(a, b) {
+  const dp = Array.from({length: a.length + 1}, (_, i) =>
+    Array.from({length: b.length + 1}, (_, j) => i === 0 ? j : j === 0 ? i : 0)
+  );
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      dp[i][j] = a[i-1] === b[j-1]
+        ? dp[i-1][j-1]
+        : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+  return dp[a.length][b.length];
+}
+
+function submitAnswer() {
+  if (cardAnswered) return;
+  const input = document.getElementById('answer-input');
+  const userAnswer = input.value.trim();
+  if (!userAnswer) return;
+
+  const card = sessionCards[currentCardIndex];
+  const correct = fuzzyMatch(userAnswer, card.answer);
+
+  if (correct) {
+    const pointsEarned = 1 - (hintsUsed * 0.5);
+    score += pointsEarned;
+    statCorrect++;
+    showResult('correct', card.answer, pointsEarned);
+    input.className = 'answer-input correct';
+    spawnConfetti();
+  } else {
+    input.className = 'answer-input wrong';
+    setTimeout(() => {
+      input.className = 'answer-input';
+      passToJimmy();
+    }, 500);
+  }
+}
+
+// ═══════════════════════════════════════════
+// HINTS
+// ═══════════════════════════════════════════
+function useHint() {
+  if (cardAnswered) return;
+  const card = sessionCards[currentCardIndex];
+  if (currentHintIndex >= card.hints.length) return;
+
+  const hint = card.hints[currentHintIndex];
+  currentHintIndex++;
+  hintsUsed += 0.5;
+  statHints++;
+
+  const hintBox = document.getElementById('hint-box');
+  document.getElementById('hint-number').textContent = currentHintIndex;
+  document.getElementById('hint-text').textContent = hint;
+  hintBox.classList.add('visible');
+
+  updateHintButton();
+  document.getElementById('score-value').textContent = formatScore(score - hintsUsed);
+}
+
+// ═══════════════════════════════════════════
+// PASS TO JIMMY
+// ═══════════════════════════════════════════
+function passToJimmy() {
+  if (cardAnswered) return;
+  cardAnswered = true;
+
+  const card = sessionCards[currentCardIndex];
+  const jimmyGetsIt = Math.random() < 0.1667; // 1 in 6 chance
+
+  const modal = document.getElementById('jimmy-modal');
+  const text = document.getElementById('jimmy-modal-text');
+  const btn = document.getElementById('jimmy-btn');
+
+  modal.classList.add('active');
+
+  text.innerHTML = `<em>"Hmm, let me think about this one..."</em><br><br>The clue was: <strong>${card.clue}</strong>`;
+  btn.style.display = 'none';
+
+  setTimeout(() => {
+    if (jimmyGetsIt) {
+      text.innerHTML = `
+        <span class="jimmy-result">🥞</span>
+        <strong>Jimmy Pancakes gets it!</strong><br><br>
+        The answer was <strong>${card.answer}</strong><br><br>
+        <span style="color:#D42B2B">He stole that one — <strong>-1 point</strong></span>
+      `;
+      score -= 1;
+      statJimmyStole++;
+      document.getElementById('score-value').textContent = formatScore(score);
+    } else {
+      text.innerHTML = `
+        <span class="jimmy-result">🤷</span>
+        <strong>Jimmy Pancakes has no idea.</strong><br><br>
+        The answer was <strong>${card.answer}</strong>
+      `;
+      statRevealed++;
+    }
+    btn.style.display = 'block';
+    btn.onclick = () => {
+      closeJimmyModal();
+      showResult('reveal', card.answer, 0, jimmyGetsIt ? -1 : 0);
+    };
+  }, 1800);
+}
+
+function closeJimmyModal() {
+  document.getElementById('jimmy-modal').classList.remove('active');
+}
+
+// ═══════════════════════════════════════════
+// MULLIGAN
+// ═══════════════════════════════════════════
+function useMulligan() {
+  if (mulliganUsed || cardAnswered) return;
+  mulliganUsed = true;
+  statMultigans++;
+  cardAnswered = true;
+
+  const card = sessionCards[currentCardIndex];
+  showResult('mulligan', card.answer, 0);
+}
+
+// ═══════════════════════════════════════════
+// SHOW RESULT
+// ═══════════════════════════════════════════
+function showResult(type, answer, points, pointsDelta = null) {
+  cardAnswered = true;
+
+  const input = document.getElementById('answer-input');
+  input.disabled = true;
+
+  document.getElementById('input-area').style.display = 'none';
+
+  const box = document.getElementById('result-box');
+  const emoji = document.getElementById('result-emoji');
+  const title = document.getElementById('result-title');
+  const answerEl = document.getElementById('result-answer');
+  const pointsEl = document.getElementById('result-points');
+
+  if (type === 'correct') {
+    box.className = 'result-box correct-box';
+    emoji.textContent = '🎉';
+    title.textContent = 'CORRECT!';
+    answerEl.innerHTML = `The answer was <strong>${answer}</strong>`;
+    if (points === 1) {
+      pointsEl.textContent = '+1 point';
+    } else {
+      pointsEl.textContent = `+${points.toFixed(1)} points (hint penalty)`;
+    }
+    pointsEl.className = 'result-points positive';
+  } else if (type === 'reveal') {
+    box.className = 'result-box wrong-box';
+    emoji.textContent = '😬';
+    title.textContent = 'REVEALED';
+    answerEl.innerHTML = `The answer was <strong>${answer}</strong>`;
+    if (pointsDelta === -1) {
+      pointsEl.textContent = '-1 point (Jimmy Pancakes stole it)';
+      pointsEl.className = 'result-points negative';
+    } else {
+      pointsEl.textContent = 'No points';
+      pointsEl.className = 'result-points';
+    }
+  } else if (type === 'mulligan') {
+    box.className = 'result-box';
+    box.style.background = 'rgba(100,149,237,0.1)';
+    box.style.border = '2px solid rgba(100,149,237,0.4)';
+    box.style.display = 'block';
+    emoji.textContent = '🃏';
+    title.textContent = 'MULLIGAN USED';
+    answerEl.innerHTML = `The answer was <strong>${answer}</strong>`;
+    pointsEl.textContent = 'No points — free skip';
+    pointsEl.className = 'result-points';
+  }
+
+  document.getElementById('score-value').textContent = formatScore(score);
+
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.textContent = currentCardIndex < 4 ? 'Next Card →' : 'See Results →';
+  nextBtn.classList.add('visible');
+
+  // Reset hints used for this card
+  hintsUsed = 0;
+}
+
+
+// ═══════════════════════════════════════════
+// END ROUND EARLY
+// ═══════════════════════════════════════════
+function confirmEndRound() {
+  if (confirm('End this round and go back to categories?')) {
+    showScreen('home-screen');
+  }
+}
+
+// ═══════════════════════════════════════════
+// NEXT CARD
+// ═══════════════════════════════════════════
+function nextCard() {
+  currentCardIndex++;
+  if (currentCardIndex >= 5) {
+    showEndScreen();
+  } else {
+    hintsUsed = 0;
+    renderCard();
+  }
+}
+
+// ═══════════════════════════════════════════
+// END SCREEN
+// ═══════════════════════════════════════════
+function showEndScreen() {
+  showScreen('end-screen');
+
+  const finalScore = Math.max(0, score);
+  document.getElementById('end-category').textContent = currentCategory.emoji + ' ' + currentCategory.name;
+  document.getElementById('final-score').textContent = formatScore(finalScore);
+  document.getElementById('final-score-max').textContent = `out of 5`;
+  document.getElementById('stat-correct').textContent = statCorrect;
+  document.getElementById('stat-hints').textContent = statHints;
+  document.getElementById('stat-jimmy-stole').textContent = statJimmyStole;
+  document.getElementById('stat-mulligans').textContent = statMultigans;
+  document.getElementById('stat-revealed').textContent = statRevealed;
+
+  // Verdict
+  const pct = finalScore / 5;
+  let verdict, sub;
+  if (pct >= 0.9) { verdict = '🏆 Absolute Legend!'; sub = 'You cracked almost every opposhit. That\'s genuinely impressive.'; }
+  else if (pct >= 0.7) { verdict = '🎉 Ripper effort!'; sub = 'You really know your opposites. Charlie would be proud.'; }
+  else if (pct >= 0.5) { verdict = '👏 Not too shabby!'; sub = 'Solid work. You got more than half — no shame in that.'; }
+  else if (pct >= 0.3) { verdict = '🤔 Getting there...'; sub = 'The twisted psychology is starting to click. Keep at it.'; }
+  else { verdict = '😅 Room to grow!'; sub = 'Don\'t worry — even Jimmy Pancakes struggles sometimes.'; }
+
+  document.getElementById('verdict').textContent = verdict;
+  document.getElementById('verdict-sub').textContent = sub;
+
+  if (pct >= 0.7) spawnConfetti(80);
+}
+
+function playAgain() {
+  startGame(currentCategory);
+}
+
+function goHome() {
+  showScreen('home-screen');
+}
+
+// ═══════════════════════════════════════════
+// CONFETTI
+// ═══════════════════════════════════════════
+function spawnConfetti(count = 30) {
+  const colours = ['#D42B2B', '#F5C518', '#FFFFFF', '#2ECC71', '#6495ED'];
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.cssText = `
+      left: ${Math.random() * 100}vw;
+      background: ${colours[Math.floor(Math.random() * colours.length)]};
+      animation-duration: ${1.5 + Math.random() * 2}s;
+      animation-delay: ${Math.random() * 0.5}s;
+      width: ${6 + Math.random() * 8}px;
+      height: ${6 + Math.random() * 8}px;
+      transform: rotate(${Math.random() * 360}deg);
+    `;
+    document.body.appendChild(piece);
+    piece.addEventListener('animationend', () => piece.remove());
+  }
+}
+
+init();
+</script>
+</body>
+</html>
